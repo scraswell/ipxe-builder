@@ -1,0 +1,25 @@
+services:
+  ipxe-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ipxe-builder:latest
+    container_name: ipxe-build-env
+    user: "${USER_ID:-1000}:${GROUP_ID:-1000}"  # Use host user and group IDs (with defaults)
+    volumes:
+      # Mount the entire project directory for git submodule support
+      - .:/workspace
+      # Mount dist directory for build artifacts
+      - ./dist:/workspace/dist
+    working_dir: /workspace/ipxe/src
+    environment:
+      # Set cross-compilation environment
+      - CROSS_COMPILE_ARM=arm-linux-gnueabi-
+      - CROSS_COMPILE_ARM64=aarch64-linux-gnu-
+      - CROSS_COMPILE_RISCV64=riscv64-linux-gnu-
+      # Make verbose output optional
+      - V=${V:-0}
+    # Keep container running for interactive use
+    tty: true
+    stdin_open: true
+
