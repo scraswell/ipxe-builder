@@ -96,97 +96,54 @@ build-image:
 create-dist-dir:
 	@mkdir -p $(DIST_DIR)
 
+# Generic build function
+# Usage: $(call build-arch,ARCH_NAME,TARGETS_LIST,CROSS_COMPILE_PREFIX)
+define build-arch
+	@echo -e "$(BLUE)[INFO]$(NC) Building $(1) targets..."
+	@for target in $(2); do \
+		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
+		docker compose run --rm $(if $(3),-e CROSS_COMPILE=$(3)) ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
+		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (may not be supported)"; \
+	done
+	@echo -e "$(GREEN)[SUCCESS]$(NC) $(1) build completed"
+endef
+
 # Build all targets for all architectures
 .PHONY: build-all
 build-all: build-x86 build-x86_64 build-i386 build-arm32 build-arm64 build-riscv32 build-riscv64 build-loong64
 
-# x86 targets (default architecture)
+# Architecture-specific build targets
 .PHONY: build-x86
 build-x86:
-	@echo -e "$(BLUE)[INFO]$(NC) Building x86 targets..."
-	@for target in $(X86_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (may not be supported)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) x86 build completed"
+	$(call build-arch,x86,$(X86_TARGETS),)
 
-# x86_64 targets
 .PHONY: build-x86_64
 build-x86_64:
-	@echo -e "$(BLUE)[INFO]$(NC) Building x86_64 targets..."
-	@for target in $(X86_64_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (may not be supported)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) x86_64 build completed"
+	$(call build-arch,x86_64,$(X86_64_TARGETS),)
 
-# i386 targets
 .PHONY: build-i386
 build-i386:
-	@echo -e "$(BLUE)[INFO]$(NC) Building i386 targets..."
-	@for target in $(I386_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (may not be supported)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) i386 build completed"
+	$(call build-arch,i386,$(I386_TARGETS),)
 
-# ARM32 targets
 .PHONY: build-arm32
 build-arm32:
-	@echo -e "$(BLUE)[INFO]$(NC) Building ARM32 targets..."
-	@for target in $(ARM32_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm -e CROSS_COMPILE=arm-linux-gnueabi- ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (may not be supported)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) ARM32 build completed"
+	$(call build-arch,ARM32,$(ARM32_TARGETS),arm-linux-gnueabi-)
 
-# ARM64 targets
 .PHONY: build-arm64
 build-arm64:
-	@echo -e "$(BLUE)[INFO]$(NC) Building ARM64 targets..."
-	@for target in $(ARM64_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm -e CROSS_COMPILE=aarch64-linux-gnu- ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (may not be supported)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) ARM64 build completed"
+	$(call build-arch,ARM64,$(ARM64_TARGETS),aarch64-linux-gnu-)
 
-# RISC-V 32-bit targets
 .PHONY: build-riscv32
 build-riscv32:
-	@echo -e "$(BLUE)[INFO]$(NC) Building RISC-V 32-bit targets..."
-	@for target in $(RISCV32_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm -e CROSS_COMPILE=riscv64-linux-gnu- ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (RISC-V toolchain may not be available)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) RISC-V 32-bit build completed"
+	$(call build-arch,RISC-V 32-bit,$(RISCV32_TARGETS),riscv64-linux-gnu-)
 
-# RISC-V 64-bit targets
 .PHONY: build-riscv64
 build-riscv64:
-	@echo -e "$(BLUE)[INFO]$(NC) Building RISC-V 64-bit targets..."
-	@for target in $(RISCV64_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm -e CROSS_COMPILE=riscv64-linux-gnu- ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (RISC-V toolchain may not be available)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) RISC-V 64-bit build completed"
+	$(call build-arch,RISC-V 64-bit,$(RISCV64_TARGETS),riscv64-linux-gnu-)
 
-# LoongArch 64-bit targets
 .PHONY: build-loong64
 build-loong64:
-	@echo -e "$(BLUE)[INFO]$(NC) Building LoongArch 64-bit targets..."
-	@for target in $(LOONG64_TARGETS); do \
-		echo -e "$(BLUE)[INFO]$(NC) Building $$target"; \
-		docker compose run --rm ipxe-builder bash -c "cd /workspace/ipxe/src && make $$target" || \
-		echo -e "$(YELLOW)[WARNING]$(NC) Failed to build $$target (LoongArch toolchain may not be available)"; \
-	done
-	@echo -e "$(GREEN)[SUCCESS]$(NC) LoongArch 64-bit build completed"
+	$(call build-arch,LoongArch 64-bit,$(LOONG64_TARGETS),)
 
 # Copy build artifacts to dist directory organized by architecture
 .PHONY: copy-artifacts
@@ -194,32 +151,29 @@ copy-artifacts: create-dist-dir
 	@echo -e "$(BLUE)[INFO]$(NC) Copying build artifacts to $(DIST_DIR) organized by architecture..."
 	@# Copy x86 (default) artifacts
 	@if [ -d "ipxe/src/bin" ]; then \
-		artifacts_found=false; \
-		for file in ipxe/src/bin/*.efi ipxe/src/bin/*.iso ipxe/src/bin/*.usb ipxe/src/bin/*.lkrn ipxe/src/bin/*.pxe ipxe/src/bin/*.kpxe ipxe/src/bin/*.dsk; do \
-			if [ -f "$$file" ]; then \
-				if [ "$$artifacts_found" = "false" ]; then \
-					mkdir -p $(DIST_DIR)/x86; \
-					artifacts_found=true; \
-				fi; \
-				cp "$$file" $(DIST_DIR)/x86/ && echo -e "$(GREEN)[COPIED]$(NC) $$file → $(DIST_DIR)/x86/"; \
-			fi; \
+		mkdir -p $(DIST_DIR)/x86 2>/dev/null || true; \
+		count=0; \
+		for ext in efi iso usb lkrn pxe kpxe dsk; do \
+			for file in ipxe/src/bin/*.$$ext; do \
+				[ -f "$$file" ] && cp "$$file" $(DIST_DIR)/x86/ && \
+				echo -e "$(GREEN)[COPIED]$(NC) $$file → $(DIST_DIR)/x86/" && count=$$((count+1)); \
+			done; \
 		done; \
+		[ $$count -eq 0 ] && rmdir $(DIST_DIR)/x86 2>/dev/null || true; \
 	fi
 	@# Copy architecture-specific artifacts
 	@for arch_dir in ipxe/src/bin-*; do \
-		if [ -d "$$arch_dir" ]; then \
-			arch_name=$$(basename "$$arch_dir" | sed 's/^bin-//'); \
-			artifacts_found=false; \
-			for file in "$$arch_dir"/*.efi "$$arch_dir"/*.iso "$$arch_dir"/*.usb "$$arch_dir"/*.lkrn "$$arch_dir"/*.pxe "$$arch_dir"/*.kpxe "$$arch_dir"/*.dsk "$$arch_dir"/*.linux; do \
-				if [ -f "$$file" ]; then \
-					if [ "$$artifacts_found" = "false" ]; then \
-						mkdir -p $(DIST_DIR)/$$arch_name; \
-						artifacts_found=true; \
-					fi; \
-					cp "$$file" $(DIST_DIR)/$$arch_name/ && echo -e "$(GREEN)[COPIED]$(NC) $$file → $(DIST_DIR)/$$arch_name/"; \
-				fi; \
+		[ -d "$$arch_dir" ] || continue; \
+		arch_name=$$(basename "$$arch_dir" | sed 's/^bin-//'); \
+		mkdir -p $(DIST_DIR)/$$arch_name 2>/dev/null || true; \
+		count=0; \
+		for ext in efi iso usb lkrn pxe kpxe dsk linux; do \
+			for file in "$$arch_dir"/*.$$ext; do \
+				[ -f "$$file" ] && cp "$$file" $(DIST_DIR)/$$arch_name/ && \
+				echo -e "$(GREEN)[COPIED]$(NC) $$file → $(DIST_DIR)/$$arch_name/" && count=$$((count+1)); \
 			done; \
-		fi; \
+		done; \
+		[ $$count -eq 0 ] && rmdir $(DIST_DIR)/$$arch_name 2>/dev/null || true; \
 	done
 	@echo -e "$(GREEN)[SUCCESS]$(NC) Build artifacts organized by architecture in $(DIST_DIR)/"
 
